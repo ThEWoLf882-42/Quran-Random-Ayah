@@ -295,6 +295,7 @@
     const origin = opts.origin || { riwaya: state.riwaya, index, endIndex, page };
     state.current = { index, endIndex, page, draw, origin };
     state.viewPage = page;
+    root.dataset.view = 'result';
     $('welcome').hidden = true;
     $('result').hidden = false;
     $('fab').hidden = false;
