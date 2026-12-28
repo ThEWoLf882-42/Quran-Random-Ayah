@@ -360,10 +360,27 @@
   }
 
   async function openRef(riwaya, s, a) {
-    if (riwaya !== state.riwaya) await setRiwaya(riwaya);
-    const idx = state.data.verses.findIndex((v) => v[0] === s && v[1] === a);
-    if (idx < 0) return false;
+    const data = await loadRiwaya(riwaya);
+    const idx = data.verses.findIndex((v) => v[0] === s && v[1] === a);
+    if (idx < 0) {
+      const surah = data.surahs[s - 1];
+      toast(surah ? `Surah ${s} has ${surah.count} ayahs in ${data.label}` : `Verse ${s}:${a} not found`);
+      return false;
+    }
+    if (riwaya !== state.riwaya || !state.data) await setRiwaya(riwaya);
     await show(idx, state.data.verses[idx][2], null, false);
+    return true;
+  }
+
+  async function openPageRef(riwaya, page) {
+    const data = await loadRiwaya(riwaya);
+    if (page < 1 || page > data.totalPages) {
+      toast(`Page must be between 1 and ${data.totalPages}`);
+      return false;
+    }
+    if (riwaya !== state.riwaya || !state.data) await setRiwaya(riwaya);
+    const firstIdx = state.pageIndex[page][0];
+    await show(firstIdx, page, null, false);
     return true;
   }
 
@@ -561,26 +578,67 @@
     document.fonts.ready.then(fitPage);
   }
 
-  // ---------- start ----------
+  // ---------- start & URL hash routing ----------
+
+  const toAsciiDigits = (s) => s.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
+
+  function showWelcome() {
+    state.current = null;
+    delete root.dataset.view;
+    $('welcome').hidden = false;
+    $('result').hidden = true;
+    $('fab').hidden = true;
+    document.title = 'Random Ayah';
+  }
+
+  // Handles #warsh/4:10, #hafs/2:255, #2:255, #warsh/p78, #p42, #roll, #warsh/roll
+  async function applyHash(isInitial) {
+    const raw = toAsciiDigits(decodeURIComponent(location.hash || '').trim());
+    if (!raw || raw === '#') {
+      if (!isInitial && state.current) showWelcome();
+      if (!state.data) await setRiwaya(state.riwaya);
+      return;
+    }
+
+    const rollMatch = /^#(?:(hafs|warsh)\/)?roll$/i.exec(raw);
+    if (rollMatch) {
+      await setRiwaya((rollMatch[1] || state.riwaya).toLowerCase());
+      await roll();
+      return;
+    }
+
+    const refMatch = /^#(?:(hafs|warsh)\/)?(\d{1,3}):(\d{1,3})$/i.exec(raw);
+    if (refMatch) {
+      const targetRiwaya = (refMatch[1] || (isInitial ? 'hafs' : state.riwaya)).toLowerCase();
+      const s = +refMatch[2];
+      const a = +refMatch[3];
+      if (state.current && state.riwaya === targetRiwaya) {
+        const cur = verseAt(state.current.index);
+        if (cur.s === s && cur.a === a) return;
+      }
+      if (await openRef(targetRiwaya, s, a)) return;
+      if (!state.data) await setRiwaya(state.riwaya);
+      return;
+    }
+
+    const pageMatch = /^#(?:(hafs|warsh)\/)?(?:p|page\/)(\d{1,3})$/i.exec(raw);
+    if (pageMatch) {
+      const targetRiwaya = (pageMatch[1] || state.riwaya).toLowerCase();
+      if (await openPageRef(targetRiwaya, +pageMatch[2])) return;
+    }
+
+    if (!state.data) await setRiwaya(state.riwaya);
+  }
+
+  window.addEventListener('hashchange', () => {
+    applyHash(false).catch((err) => toast(err.message));
+  });
 
   (async function init() {
     setFontScale(state.fontScale);
     renderHistory();
-    // Links look like #warsh/2:255 (older #2:255 links open in Hafs).
-    // #roll or #warsh/roll picks a new verse as soon as the page opens.
-    const m = /^#(?:(hafs|warsh)\/)?(\d{1,3}):(\d{1,3})$/.exec(location.hash);
-    const r = /^#(?:(hafs|warsh)\/)?roll$/.exec(location.hash);
     try {
-      if (r) {
-        await setRiwaya(r[1] || state.riwaya);
-        await roll();
-        return;
-      }
-      if (m) {
-        await setRiwaya(m[1] || 'hafs');
-        if (await openRef(state.riwaya, +m[2], +m[3])) return;
-      }
-      await setRiwaya(state.riwaya);
+      await applyHash(true);
     } catch (err) {
       toast(err.message);
     }

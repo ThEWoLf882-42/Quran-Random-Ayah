@@ -10,7 +10,7 @@
  * - Bump VERSION whenever adding/removing files or to force an immediate
  *   full refresh of every cached asset.
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `random-ayah-${VERSION}`;
 const INDEX = './index.html';
 const ASSETS = [
