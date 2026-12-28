@@ -17,6 +17,7 @@
   --font-warsh: 'KFGQPC Warsh', 'Amiri Quran', 'Traditional Arabic', serif;
   --quran-font: var(--font-hafs);
   --ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ui-ar: 'Noto Sans Arabic', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
 
   --bg: #f4ede0;
   --bg-gradient:
@@ -70,6 +71,28 @@ html[data-theme='dark'] {
 
 html[data-riwaya='warsh'] {
   --quran-font: var(--font-warsh);
+}
+html[data-lang='ar'] {
+  --ui: var(--ui-ar);
+}
+html[data-lang='ar'] .riwaya-en {
+  display: none;
+}
+html[data-lang='ar'] .riwaya-ar {
+  font-size: 1.15rem;
+}
+html[data-lang='ar'] .panel-head h2,
+html[data-lang='ar'] .dialog h3 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.9rem;
+}
+html[data-lang='ar'] .dialog ol {
+  list-style-type: arabic-indic;
+}
+.lang-btn {
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 * {
@@ -528,7 +551,7 @@ html[data-theme='dark'] .step-num {
   font-size: 1.6rem;
   color: var(--accent);
   line-height: 1.6;
-  text-align: left;
+  text-align: start;
 }
 .surah-en {
   color: var(--muted);
@@ -1000,7 +1023,8 @@ html[data-theme='dark'] .step-num {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 2px 8px 92px 2px;
+    padding-block: 2px 92px;
+    padding-inline: 2px 8px;
     scrollbar-width: thin;
     scrollbar-color: var(--line) transparent;
   }

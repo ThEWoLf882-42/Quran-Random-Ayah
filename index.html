@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-riwaya="hafs">
+<html lang="en" dir="ltr" data-lang="en" data-riwaya="hafs">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -17,7 +17,7 @@
     <title>Random Ayah</title>
     <link rel="stylesheet" href="css/style.css" />
     <script>
-      // Apply the saved theme before first paint to avoid a flash.
+      // Apply saved theme, riwaya, language and scale before first paint to avoid a flash.
       (function () {
         try {
           var t = JSON.parse(localStorage.getItem('ayah.theme'));
@@ -25,6 +25,11 @@
           document.documentElement.dataset.theme = t;
           var r = JSON.parse(localStorage.getItem('ayah.riwaya'));
           if (r === 'hafs' || r === 'warsh') document.documentElement.dataset.riwaya = r;
+          var l = JSON.parse(localStorage.getItem('ayah.lang'));
+          if (l !== 'en' && l !== 'ar') l = /^ar\b/i.test(navigator.language || '') ? 'ar' : 'en';
+          document.documentElement.lang = l;
+          document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+          document.documentElement.dataset.lang = l;
           var s = JSON.parse(localStorage.getItem('ayah.fontScale'));
           if (s) document.documentElement.style.setProperty('--q-scale', s);
         } catch (e) {}
@@ -47,25 +52,26 @@
     </svg>
 
     <header class="appbar">
-      <a class="brand" href="./" aria-label="Random Ayah home">
+      <a class="brand" href="./" id="brand-link" aria-label="Random Ayah home">
         <span class="brand-mark" aria-hidden="true">۞</span>
-        <span class="brand-name">Random Ayah</span>
+        <span class="brand-name" data-i18n="brand">Random Ayah</span>
       </a>
 
-      <div class="riwaya-switch" role="radiogroup" aria-label="Riwaya">
+      <div class="riwaya-switch" role="radiogroup" id="riwaya-group" aria-label="Riwaya">
         <button type="button" role="radio" data-riwaya="hafs" aria-checked="true">
-          <span>Hafs</span><span class="riwaya-ar" lang="ar">حفص</span>
+          <span class="riwaya-en">Hafs</span><span class="riwaya-ar" lang="ar">حفص</span>
         </button>
         <button type="button" role="radio" data-riwaya="warsh" aria-checked="false">
-          <span>Warsh</span><span class="riwaya-ar" lang="ar">ورش</span>
+          <span class="riwaya-en">Warsh</span><span class="riwaya-ar" lang="ar">ورش</span>
         </button>
       </div>
 
       <div class="appbar-actions">
         <button type="button" class="icon-btn install-btn" id="install-btn" hidden>
-          <svg class="icon"><use href="#i-download" /></svg><span>Install</span>
+          <svg class="icon"><use href="#i-download" /></svg><span data-i18n="install">Install</span>
         </button>
-        <div class="size-control" role="group" aria-label="Arabic text size">
+        <button type="button" class="icon-btn lang-btn" id="lang-toggle" aria-label="Switch to Arabic" title="العربية">ع</button>
+        <div class="size-control" role="group" id="size-group" dir="ltr" aria-label="Arabic text size">
           <button type="button" class="icon-btn" id="font-down" aria-label="Smaller Arabic text">A−</button>
           <button type="button" class="icon-btn" id="font-up" aria-label="Larger Arabic text">A+</button>
         </div>
@@ -82,35 +88,35 @@
     <main class="main">
       <!-- First visit -->
       <section id="welcome" class="welcome">
-        <p class="eyebrow"><span data-riwaya-label>Hafs</span> · 604-page Madinah Mushaf</p>
-        <h1>A random verse, chosen by two draws that have to agree</h1>
-        <p class="lead">
+        <p class="eyebrow" id="welcome-eyebrow"><span data-riwaya-label>Hafs</span> · 604-page Madinah Mushaf</p>
+        <h1 data-i18n="welcomeTitle">A random verse, chosen by two draws that have to agree</h1>
+        <p class="lead" data-i18n="welcomeLead">
           Every verse is shown on its Mushaf page. Switch between Hafs and Warsh at the top.
         </p>
 
         <ol class="steps">
           <li>
-            <span class="step-num">1</span>
-            <h3>Draw from all verses</h3>
-            <p>One verse out of all <b data-total-verses>6,236</b>.</p>
+            <span class="step-num" data-step="1">1</span>
+            <h3 data-i18n="step1Title">Draw from all verses</h3>
+            <p id="step1-body">One verse out of all <b data-total-verses>6,236</b>.</p>
           </li>
           <li>
-            <span class="step-num">2</span>
-            <h3>Draw a page, then a verse</h3>
-            <p>One of the 604 pages, then one verse on that page.</p>
+            <span class="step-num" data-step="2">2</span>
+            <h3 data-i18n="step2Title">Draw a page, then a verse</h3>
+            <p data-i18n="step2Body">One of the 604 pages, then one verse on that page.</p>
           </li>
           <li>
-            <span class="step-num">3</span>
-            <h3>Keep it only if they match</h3>
-            <p>If not, both draws repeat. It takes a fraction of a second.</p>
+            <span class="step-num" data-step="3">3</span>
+            <h3 data-i18n="step3Title">Keep it only if they match</h3>
+            <p data-i18n="step3Body">If not, both draws repeat. It takes a fraction of a second.</p>
           </li>
         </ol>
 
         <button type="button" class="roll-btn roll-btn-hero" data-roll>
           <svg class="icon dice"><use href="#i-dice" /></svg>
-          <span>Pick a verse</span>
+          <span data-i18n="pickVerse">Pick a verse</span>
         </button>
-        <p class="hint">or press <kbd>Space</kbd></p>
+        <p class="hint" id="welcome-hint">or press <kbd>Space</kbd></p>
       </section>
 
       <!-- Result -->
@@ -136,43 +142,43 @@
 
             <div class="card-actions">
               <button type="button" class="btn" id="copy-btn">
-                <svg class="icon"><use href="#i-copy" /></svg><span>Copy</span>
+                <svg class="icon"><use href="#i-copy" /></svg><span data-i18n="copy">Copy</span>
               </button>
               <button type="button" class="btn" id="share-btn">
-                <svg class="icon"><use href="#i-share" /></svg><span>Share</span>
+                <svg class="icon"><use href="#i-share" /></svg><span data-i18n="share">Share</span>
               </button>
             </div>
           </article>
 
           <section class="panel" aria-labelledby="draw-title">
             <header class="panel-head">
-              <h2 id="draw-title">How it was picked</h2>
+              <h2 id="draw-title" data-i18n="drawTitle">How it was picked</h2>
               <span class="pill" id="draw-pill"></span>
             </header>
             <div id="draw-body">
               <div class="draw-grid">
                 <div class="draw-box">
-                  <span class="draw-label">From all <b id="draw-total">6,236</b> verses</span>
+                  <span class="draw-label" id="draw-label-all">From all <b id="draw-total">6,236</b> verses</span>
                   <span class="draw-value" id="draw-global">–</span>
                 </div>
                 <div class="draw-eq" aria-hidden="true">=</div>
                 <div class="draw-box">
-                  <span class="draw-label">From page <b id="draw-page">–</b></span>
+                  <span class="draw-label" id="draw-label-page">From page <b id="draw-page">–</b></span>
                   <span class="draw-value" id="draw-pagepick">–</span>
                 </div>
               </div>
               <ol class="ticker" id="ticker" aria-label="Last draws"></ol>
             </div>
-            <p class="draw-note" id="draw-note" hidden>Opened from a link or your history, so there are no draw details.</p>
+            <p class="draw-note" id="draw-note" data-i18n="drawNote" hidden>Opened from a link or your history, so there are no draw details.</p>
           </section>
 
           <section class="panel" aria-labelledby="history-title">
             <header class="panel-head">
-              <h2 id="history-title">Recent</h2>
-              <button type="button" class="link-btn" id="history-clear">Clear</button>
+              <h2 id="history-title" data-i18n="recentTitle">Recent</h2>
+              <button type="button" class="link-btn" id="history-clear" data-i18n="clear">Clear</button>
             </header>
             <ul class="history" id="history"></ul>
-            <p class="empty" id="history-empty">Verses you pick will appear here.</p>
+            <p class="empty" id="history-empty" data-i18n="historyEmpty">Verses you pick will appear here.</p>
           </section>
         </div>
 
@@ -185,7 +191,7 @@
                 <button type="button" class="page-nav-btn" id="page-next" aria-label="Next page">
                   <svg class="icon"><use href="#i-left" /></svg>
                 </button>
-                <span class="page-of"><b id="page-label-num">1</b>/604</span>
+                <span class="page-of"><b id="page-label-num">1</b>/<span id="page-label-total">604</span></span>
                 <button type="button" class="page-nav-btn page-back-btn" id="page-back" aria-label="Back to verse" title="Back to verse" hidden>
                   <svg class="icon"><use href="#i-target" /></svg>
                 </button>
@@ -204,7 +210,7 @@
     <div class="fab" id="fab" hidden>
       <button type="button" class="roll-btn" data-roll>
         <svg class="icon dice"><use href="#i-dice" /></svg>
-        <span>New verse</span>
+        <span data-i18n="newVerse">New verse</span>
         <kbd class="kbd-on-dark">Space</kbd>
       </button>
     </div>
@@ -213,37 +219,38 @@
 
     <dialog class="dialog" id="help">
       <div class="dialog-head">
-        <h2>How it works</h2>
+        <h2 data-i18n="helpTitle">How it works</h2>
         <button type="button" class="icon-btn" id="help-close" aria-label="Close">
           <svg class="icon"><use href="#i-close" /></svg>
         </button>
       </div>
-      <p>Each roll makes two independent draws:</p>
+      <p data-i18n="helpIntro">Each roll makes two independent draws:</p>
       <ol>
-        <li>One verse from every verse of the riwaya (Hafs 6,236 · Warsh 6,214).</li>
-        <li>One of the 604 Mushaf pages, then one verse on that page.</li>
+        <li data-i18n="helpStep1">One verse from every verse of the riwaya (Hafs 6,236 · Warsh 6,214).</li>
+        <li data-i18n="helpStep2">One of the 604 Mushaf pages, then one verse on that page.</li>
       </ol>
-      <p>
+      <p data-i18n="helpBody">
         If both draws land on the same verse, that verse is shown with its full page. Otherwise both draws are
         made again. In Warsh, a few verses run over a page break; they count as being on both pages.
       </p>
-      <h3>Keyboard shortcuts</h3>
+      <h3 data-i18n="helpShortcuts">Keyboard shortcuts</h3>
       <dl class="shortcuts">
-        <div><dt><kbd>Space</kbd> / <kbd>Enter</kbd></dt><dd>New verse</dd></div>
-        <div><dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd>Next / previous page</dd></div>
-        <div><dt><kbd>H</kbd> / <kbd>W</kbd></dt><dd>Switch to Hafs / Warsh</dd></div>
-        <div><dt><kbd>C</kbd></dt><dd>Copy the verse</dd></div>
-        <div><dt><kbd>?</kbd></dt><dd>This help</dd></div>
+        <div><dt><kbd>Space</kbd> / <kbd>Enter</kbd></dt><dd data-i18n="scRoll">New verse</dd></div>
+        <div><dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd data-i18n="scPage">Next / previous page</dd></div>
+        <div><dt><kbd>H</kbd> / <kbd>W</kbd></dt><dd data-i18n="scRiwaya">Switch to Hafs / Warsh</dd></div>
+        <div><dt><kbd>L</kbd></dt><dd data-i18n="scLang">Switch language (EN / ع)</dd></div>
+        <div><dt><kbd>C</kbd></dt><dd data-i18n="scCopy">Copy the verse</dd></div>
+        <div><dt><kbd>?</kbd></dt><dd data-i18n="scHelp">This help</dd></div>
       </dl>
-      <h3>Use it offline on your phone</h3>
+      <h3 data-i18n="helpOfflineTitle">Use it offline on your phone</h3>
       <ul class="install-steps">
-        <li><b>Android (Chrome):</b> tap <b>Install</b> at the top, or menu ⋮ → <b>Add to Home screen</b>.</li>
-        <li><b>iPhone (Safari):</b> tap Share → <b>Add to Home Screen</b>.</li>
-        <li>Open it once while online. After that, both Hafs and Warsh work with no connection.</li>
+        <li id="help-android"><b>Android (Chrome):</b> tap <b>Install</b> at the top, or menu ⋮ → <b>Add to Home screen</b>.</li>
+        <li id="help-iphone"><b>iPhone (Safari):</b> tap Share → <b>Add to Home Screen</b>.</li>
+        <li data-i18n="helpOffline3">Open it once while online. After that, both Hafs and Warsh work with no connection.</li>
       </ul>
       <p class="muted" id="offline-status">Offline mode is available once the site is opened over https (for example on Vercel).</p>
-      <h3>Sources</h3>
-      <p class="muted">
+      <h3 data-i18n="helpSourcesTitle">Sources</h3>
+      <p class="muted" data-i18n="helpSources">
         Text, page layout and fonts: King Fahd Glorious Quran Printing Complex (KFGQPC), Hafs v18 and Warsh v10.
       </p>
     </dialog>

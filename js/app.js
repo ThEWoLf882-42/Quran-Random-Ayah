@@ -28,11 +28,20 @@
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
   const ar = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
-  const fmt = (n) => n.toLocaleString('en-US');
+  const toAsciiDigits = (s) => s.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const RIWAYAS = ['hafs', 'warsh'];
+  const LANGS = ['en', 'ar'];
+
+  const savedLang = store.get('lang');
+  const initialLang = LANGS.includes(savedLang)
+    ? savedLang
+    : /^ar\b/i.test(navigator.language || '')
+      ? 'ar'
+      : 'en';
 
   const state = {
+    lang: initialLang,
     riwaya: RIWAYAS.includes(store.get('riwaya')) ? store.get('riwaya') : 'hafs',
     data: null,
     pageIndex: null,
@@ -40,9 +49,272 @@
     viewPage: 1,
     rolling: false,
     switching: false,
+    offlineState: 'default', // 'default' | 'ready' | 'error'
     fontScale: store.get('fontScale', 1),
     history: store.get('history', []),
   };
+
+  // ---------- localization (English & Arabic) ----------
+
+  const fmtNum = (n) => {
+    const s = Number(n).toLocaleString('en-US');
+    return state.lang === 'ar' ? ar(s).replace(/,/g, '٬') : s;
+  };
+  const fmtPlain = (s) => (state.lang === 'ar' ? ar(s) : String(s));
+
+  const I18N = {
+    en: {
+      brand: 'Random Ayah',
+      brandAria: 'Random Ayah home',
+      riwayaAria: 'Riwaya',
+      riwaya: { hafs: 'Hafs', warsh: 'Warsh' },
+      install: 'Install',
+      langToggle: 'ع',
+      langToggleAria: 'Switch to Arabic',
+      langToggleTitle: 'العربية',
+      sizeAria: 'Arabic text size',
+      fontDownAria: 'Smaller Arabic text',
+      fontUpAria: 'Larger Arabic text',
+      themeAria: 'Toggle dark mode',
+      helpAria: 'How it works and shortcuts',
+      closeAria: 'Close',
+      nextPageAria: 'Next page',
+      prevPageAria: 'Previous page',
+      backToVerse: 'Back to verse',
+      eyebrow: (r) => `${r} · 604-page Madinah Mushaf`,
+      welcomeTitle: 'A random verse, chosen by two draws that have to agree',
+      welcomeLead: 'Every verse is shown on its Mushaf page. Switch between Hafs and Warsh at the top.',
+      step1Title: 'Draw from all verses',
+      step1Body: (n) => ['One verse out of all ', n, '.'],
+      step2Title: 'Draw a page, then a verse',
+      step2Body: 'One of the 604 pages, then one verse on that page.',
+      step3Title: 'Keep it only if they match',
+      step3Body: 'If not, both draws repeat. It takes a fraction of a second.',
+      pickVerse: 'Pick a verse',
+      hintPrefix: 'or press ',
+      newVerse: 'New verse',
+      copy: 'Copy',
+      share: 'Share',
+      surahSub: (first) => (first.surah.tr ? `${first.surah.en} · ${first.surah.tr}` : first.surah.en),
+      ayahChip: (a1, a2, count, multi) => (multi ? `Ayahs ${a1}–${a2} of ${count}` : `Ayah ${a1} of ${count}`),
+      pageChip: (p1, p2) => (p1 === p2 ? `Page ${p1}` : `Pages ${p1}–${p2}`),
+      juzChip: (j) => `Juz ${j}`,
+      drawTitle: 'How it was picked',
+      drawAllParts: (n) => ['From all ', n, ' verses'],
+      drawPageParts: (p) => ['From page ', p, ''],
+      drawNote: 'Opened from a link or your history, so there are no draw details.',
+      drawing: 'drawing…',
+      matchedDraw: (n) => `matched on draw ${n}`,
+      pickedInDraw: (r, n) => `picked in ${r} · draw ${n}`,
+      tickerPage: (p, ref) => `p.${p} → ${ref}`,
+      recentTitle: 'Recent',
+      clear: 'Clear',
+      historyEmpty: 'Verses you pick will appear here.',
+      spansNext: (p) => `Continues on page ${p}`,
+      spansPrev: (p) => `Starts on page ${p}`,
+      pageTitle: (span) => `${span.first.surah.en} ${span.ref} · Random Ayah`,
+      copyLine: (span, r) => `${span.text}\n— ${span.first.surah.en} ${span.ref} (${r})`,
+      shareTitle: (span) => `${span.first.surah.en} ${span.ref}`,
+      copied: 'Verse copied',
+      copyFailed: 'Could not copy',
+      linkCopied: 'Link copied',
+      linkCopyFailed: 'Could not copy the link',
+      switched: (r) => `Switched to ${r}`,
+      switchedRef: (r, ref) => `Switched to ${r} (${ref})`,
+      surahRangeErr: (s, count, r) => `Surah ${s} has ${count} ayahs in ${r}`,
+      verseNotFound: (s, a) => `Verse ${s}:${a} not found`,
+      pageRangeErr: (total) => `Page must be between 1 and ${total}`,
+      offlineReadyToast: 'Ready to use offline',
+      updatedToast: 'Updated — reopen or refresh for the latest version',
+      installedToast: 'Installed. You can open it from your home screen.',
+      offlineDefault: 'Offline mode is available once the site is opened over https (for example on Vercel).',
+      offlineReady: 'Ready: this device can use the app offline.',
+      offlineError: 'Offline mode could not be set up in this browser.',
+      helpTitle: 'How it works',
+      helpIntro: 'Each roll makes two independent draws:',
+      helpStep1: 'One verse from every verse of the riwaya (Hafs 6,236 · Warsh 6,214).',
+      helpStep2: 'One of the 604 Mushaf pages, then one verse on that page.',
+      helpBody:
+        'If both draws land on the same verse, that verse is shown with its full page. Otherwise both draws are made again. In Warsh, a few verses run over a page break; they count as being on both pages.',
+      helpShortcuts: 'Keyboard shortcuts',
+      scRoll: 'New verse',
+      scPage: 'Next / previous page',
+      scRiwaya: 'Switch to Hafs / Warsh',
+      scLang: 'Switch language (EN / ع)',
+      scCopy: 'Copy the verse',
+      scHelp: 'This help',
+      helpOfflineTitle: 'Use it offline on your phone',
+      helpAndroid: '<b>Android (Chrome):</b> tap <b>Install</b> at the top, or menu ⋮ → <b>Add to Home screen</b>.',
+      helpIphone: '<b>iPhone (Safari):</b> tap Share → <b>Add to Home Screen</b>.',
+      helpOffline3: 'Open it once while online. After that, both Hafs and Warsh work with no connection.',
+      helpSourcesTitle: 'Sources',
+      helpSources:
+        'Text, page layout and fonts: King Fahd Glorious Quran Printing Complex (KFGQPC), Hafs v18 and Warsh v10.',
+    },
+    ar: {
+      brand: 'آية عشوائية',
+      brandAria: 'الصفحة الرئيسية لآية عشوائية',
+      riwayaAria: 'الرواية',
+      riwaya: { hafs: 'حفص', warsh: 'ورش' },
+      install: 'تثبيت',
+      langToggle: 'EN',
+      langToggleAria: 'التبديل إلى الإنجليزية',
+      langToggleTitle: 'English',
+      sizeAria: 'حجم الخط العربي',
+      fontDownAria: 'تصغير الخط العربي',
+      fontUpAria: 'تكبير الخط العربي',
+      themeAria: 'تبديل الوضع الليلي',
+      helpAria: 'كيف يعمل الموقع والاختصارات',
+      closeAria: 'إغلاق',
+      nextPageAria: 'الصفحة التالية',
+      prevPageAria: 'الصفحة السابقة',
+      backToVerse: 'العودة إلى الآية',
+      eyebrow: (r) => `رواية ${r} · مصحف المدينة (٦٠٤ صفحة)`,
+      welcomeTitle: 'آية عشوائية تُختار بسحبَين لا بدّ أن يتطابقا',
+      welcomeLead: 'تُعرض كل آية في صفحتها من المصحف، مع إمكانية التبديل بين حفص وورش من الأعلى.',
+      step1Title: 'سحب من جميع الآيات',
+      step1Body: (n) => ['اختيار آية واحدة من بين ', n, ' آية.'],
+      step2Title: 'سحب صفحة ثم آية',
+      step2Body: 'اختيار صفحة من ٦٠٤ صفحات، ثم آية واحدة منها.',
+      step3Title: 'الاعتماد عند التطابق فقط',
+      step3Body: 'وإلا يُعاد السحبان معًا، في جزء من الثانية.',
+      pickVerse: 'اختر آية',
+      hintPrefix: 'أو اضغط ',
+      newVerse: 'آية جديدة',
+      copy: 'نسخ',
+      share: 'مشاركة',
+      surahSub: (first) => `سورة رقم ${ar(first.s)} · ${ar(first.surah.count)} آية`,
+      ayahChip: (a1, a2, count, multi) =>
+        multi ? `الآيات ${ar(a1)}–${ar(a2)} من ${ar(count)}` : `آية ${ar(a1)} من ${ar(count)}`,
+      pageChip: (p1, p2) => (p1 === p2 ? `صفحة ${ar(p1)}` : `صفحتان ${ar(p1)}–${ar(p2)}`),
+      juzChip: (j) => `الجزء ${ar(j)}`,
+      drawTitle: 'كيف اختيرت الآية',
+      drawAllParts: (n) => ['من جميع الآيات (', n, ')'],
+      drawPageParts: (p) => ['من صفحة ', p, ''],
+      drawNote: 'فُتحت من رابط أو من السجل، لذا لا توجد تفاصيل للسحب.',
+      drawing: 'جارٍ السحب…',
+      matchedDraw: (n) => `تطابقت في السحب ${n}`,
+      pickedInDraw: (r, n) => `اختيرت برواية ${r} · السحب ${n}`,
+      tickerPage: (p, ref) => `ص${ar(p)} ← ${ar(ref)}`,
+      recentTitle: 'الأخيرة',
+      clear: 'مسح',
+      historyEmpty: 'ستظهر هنا الآيات التي تختارها.',
+      spansNext: (p) => `تكتمل في صفحة ${ar(p)}`,
+      spansPrev: (p) => `تبدأ في صفحة ${ar(p)}`,
+      pageTitle: (span) => `سورة ${span.first.surah.ar} ${ar(span.ref)} · آية عشوائية`,
+      copyLine: (span, r) => `${span.text}\n— سورة ${span.first.surah.ar} ${ar(span.ref)} (${r})`,
+      shareTitle: (span) => `سورة ${span.first.surah.ar} ${ar(span.ref)}`,
+      copied: 'تم نسخ الآية',
+      copyFailed: 'تعذّر النسخ',
+      linkCopied: 'تم نسخ الرابط',
+      linkCopyFailed: 'تعذّر نسخ الرابط',
+      switched: (r) => `تم التبديل إلى ${r}`,
+      switchedRef: (r, ref) => `تم التبديل إلى ${r} (${ar(ref)})`,
+      surahRangeErr: (s, count, r) => `سورة ${ar(s)} فيها ${ar(count)} آية في رواية ${r}`,
+      verseNotFound: (s, a) => `الآية ${ar(s)}:${ar(a)} غير موجودة`,
+      pageRangeErr: (total) => `رقم الصفحة يجب أن يكون بين ١ و${ar(total)}`,
+      offlineReadyToast: 'جاهز للعمل دون إنترنت',
+      updatedToast: 'تم التحديث — أعد فتح التطبيق أو حدّث الصفحة',
+      installedToast: 'تم التثبيت، يمكنك فتحه من الشاشة الرئيسية.',
+      offlineDefault: 'العمل دون إنترنت يعمل عند فتح الموقع عبر https (مثل Vercel).',
+      offlineReady: 'جاهز: يمكن لهذا الجهاز استخدام التطبيق دون إنترنت.',
+      offlineError: 'تعذّر إعداد الوضع دون إنترنت في هذا المتصفح.',
+      helpTitle: 'كيف يعمل الموقع',
+      helpIntro: 'تُجري كل محاولة سحبَين مستقلَّين:',
+      helpStep1: 'آية واحدة من جميع آيات الرواية (حفص ٦٬٢٣٦ · ورش ٦٬٢١٤).',
+      helpStep2: 'صفحة واحدة من ٦٠٤ صفحات، ثم آية واحدة من تلك الصفحة.',
+      helpBody:
+        'إذا وقع السحبان على الآية نفسها تُعرض الآية مع صفحتها كاملة من المصحف، وإلا يُعاد السحبان. في رواية ورش تمتد أربع آيات عبر صفحتين وتُحتسب في كلتيهما.',
+      helpShortcuts: 'اختصارات لوحة المفاتيح',
+      scRoll: 'آية جديدة',
+      scPage: 'الصفحة التالية / السابقة',
+      scRiwaya: 'التبديل بين حفص / ورش',
+      scLang: 'تبديل اللغة (EN / ع)',
+      scCopy: 'نسخ الآية',
+      scHelp: 'هذه النافذة',
+      helpOfflineTitle: 'الاستخدام دون إنترنت على الهاتف',
+      helpAndroid: '<b>أندرويد (Chrome):</b> اضغط <b>تثبيت</b> في الأعلى، أو القائمة ⋮ ← <b>إضافة إلى الشاشة الرئيسية</b>.',
+      helpIphone: '<b>آيفون (Safari):</b> اضغط زر المشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>.',
+      helpOffline3: 'افتحه مرة واحدة أثناء الاتصال بالإنترنت، وبعدها تعمل روايتا حفص وورش دون اتصال.',
+      helpSourcesTitle: 'المصادر',
+      helpSources: 'النص وترتيب الصفحات والخطوط: مجمع الملك فهد لطباعة المصحف الشريف، حفص v18 وورش v10.',
+    },
+  };
+
+  const T = () => I18N[state.lang];
+  const riwayaLabel = (key) => T().riwaya[key];
+
+  function updateOfflineStatus() {
+    const t = T();
+    const map = { default: t.offlineDefault, ready: t.offlineReady, error: t.offlineError };
+    $('offline-status').textContent = map[state.offlineState];
+  }
+
+  function updateRiwayaLabels() {
+    const t = T();
+    const label = riwayaLabel(state.riwaya);
+    const total = state.data ? state.data.totalVerses : state.riwaya === 'warsh' ? 6214 : 6236;
+    $$('[data-riwaya-label]').forEach((node) => (node.textContent = label));
+    $('welcome-eyebrow').textContent = t.eyebrow(label);
+    const [p1, totalStr, p2] = t.step1Body(fmtNum(total));
+    const b = el('b', '', totalStr);
+    b.setAttribute('data-total-verses', '');
+    $('step1-body').replaceChildren(p1, b, p2);
+  }
+
+  function setLang(lang) {
+    if (!LANGS.includes(lang)) return;
+    state.lang = lang;
+    store.set('lang', lang);
+    root.lang = lang;
+    root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    root.dataset.lang = lang;
+
+    const t = T();
+    $$('[data-i18n]').forEach((node) => {
+      const val = t[node.dataset.i18n];
+      if (typeof val === 'string') node.textContent = val;
+    });
+    $$('[data-step]').forEach((node) => {
+      node.textContent = fmtPlain(node.dataset.step);
+    });
+
+    const langBtn = $('lang-toggle');
+    langBtn.textContent = t.langToggle;
+    langBtn.setAttribute('aria-label', t.langToggleAria);
+    langBtn.title = t.langToggleTitle;
+
+    $('brand-link').setAttribute('aria-label', t.brandAria);
+    $('riwaya-group').setAttribute('aria-label', t.riwayaAria);
+    $('size-group').setAttribute('aria-label', t.sizeAria);
+    $('font-down').setAttribute('aria-label', t.fontDownAria);
+    $('font-up').setAttribute('aria-label', t.fontUpAria);
+    $('theme-toggle').setAttribute('aria-label', t.themeAria);
+    $('help-open').setAttribute('aria-label', t.helpAria);
+    $('help-close').setAttribute('aria-label', t.closeAria);
+    $('page-next').setAttribute('aria-label', t.nextPageAria);
+    $('page-prev').setAttribute('aria-label', t.prevPageAria);
+    $('page-back').setAttribute('aria-label', t.backToVerse);
+    $('page-back').title = t.backToVerse;
+    $('page-label-total').textContent = fmtPlain(604);
+
+    $('welcome-hint').replaceChildren(t.hintPrefix, el('kbd', '', 'Space'));
+    $('help-android').innerHTML = t.helpAndroid;
+    $('help-iphone').innerHTML = t.helpIphone;
+
+    updateRiwayaLabels();
+    updateOfflineStatus();
+    renderHistory();
+
+    if (state.current && state.data) {
+      document.title = t.pageTitle(currentSpan());
+      renderCard();
+      renderPage();
+      renderDraw(false);
+    } else {
+      document.title = t.brand;
+    }
+  }
 
   // ---------- data loading (lazy, one script per riwaya; works from file://) ----------
 
@@ -75,8 +347,11 @@
     root.dataset.riwaya = key;
 
     $$('.riwaya-switch [data-riwaya]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.riwaya === key)));
-    $$('[data-riwaya-label]').forEach((el) => (el.textContent = data.label));
-    $$('[data-total-verses]').forEach((el) => (el.textContent = fmt(data.totalVerses)));
+    updateRiwayaLabels();
+    if (document.fonts && document.fonts.load) {
+      const family = key === 'warsh' ? 'KFGQPC Warsh' : 'KFGQPC Hafs';
+      document.fonts.load(`16px "${family}"`).then(fitPage).catch(() => {});
+    }
   }
 
   // ---------- helpers ----------
@@ -143,17 +418,16 @@
   }
 
   function renderCard() {
+    const t = T();
     const span = currentSpan();
     const { first, last, multi } = span;
     $('card-surah-ar').textContent = 'سُورَةُ ' + first.surah.ar;
-    $('card-surah-en').textContent = first.surah.tr ? `${first.surah.en} · ${first.surah.tr}` : first.surah.en;
+    $('card-surah-en').textContent = t.surahSub(first);
     $('card-verse').textContent = span.text;
-    $('chip-ref').textContent = span.ref;
-    $('chip-ayah').textContent = multi
-      ? `Ayahs ${first.a}–${last.a} of ${first.surah.count}`
-      : `Ayah ${first.a} of ${first.surah.count}`;
-    $('chip-page').textContent = span.p1 === span.p2 ? `Page ${span.p1}` : `Pages ${span.p1}–${span.p2}`;
-    $('chip-juz').textContent = `Juz ${first.juz}`;
+    $('chip-ref').textContent = fmtPlain(span.ref);
+    $('chip-ayah').textContent = t.ayahChip(first.a, last.a, first.surah.count, multi);
+    $('chip-page').textContent = t.pageChip(span.p1, span.p2);
+    $('chip-juz').textContent = t.juzChip(first.juz);
 
     const card = $('verse-card');
     if (!reduceMotion) {
@@ -164,6 +438,7 @@
   }
 
   function renderDraw(animate) {
+    const t = T();
     const draw = state.current.draw;
     $('draw-body').hidden = !draw;
     $('draw-note').hidden = !!draw;
@@ -172,28 +447,38 @@
       return Promise.resolve();
     }
 
-    $('draw-total').textContent = fmt(draw.totalVerses);
+    const [a1, totalStr, a2] = t.drawAllParts(fmtNum(draw.totalVerses));
+    const totalB = el('b', '', totalStr);
+    totalB.id = 'draw-total';
+    $('draw-label-all').replaceChildren(a1, totalB, a2);
+
+    const setPageLabel = (pageVal) => {
+      const [p1, pageStr, p2] = t.drawPageParts(pageVal);
+      const pageB = el('b', '', pageStr);
+      pageB.id = 'draw-page';
+      $('draw-label-page').replaceChildren(p1, pageB, p2);
+    };
+
     const ticker = $('ticker');
     ticker.replaceChildren();
     const rows = draw.rows.map(([attempt, gRef, page, pRef, match]) => {
       const li = el('li', match ? 'match' : '');
-      li.append(
-        el('span', 'tk-n', '#' + fmt(attempt)),
-        el('span', 'tk-g', gRef),
-        el('span', 'tk-p', `p.${page} → ${pRef}`),
-        el('span', 'tk-r', match ? '✓' : '✕')
-      );
+      const numEl = el('span', 'tk-n', (state.lang === 'ar' ? '' : '#') + fmtNum(attempt));
+      const gEl = el('span', 'tk-g', fmtPlain(gRef));
+      gEl.dir = 'ltr';
+      li.append(numEl, gEl, el('span', 'tk-p', t.tickerPage(page, pRef)), el('span', 'tk-r', match ? '✓' : '✕'));
       return li;
     });
 
     const finish = () => {
-      $('draw-global').textContent = draw.ref;
-      $('draw-page').textContent = draw.page;
-      $('draw-pagepick').textContent = draw.ref;
+      const refStr = fmtPlain(draw.ref);
+      $('draw-global').textContent = refStr;
+      setPageLabel(fmtPlain(draw.page));
+      $('draw-pagepick').textContent = refStr;
       $('draw-pill').textContent =
         draw.riwaya === state.riwaya
-          ? `matched on draw ${fmt(draw.attempts)}`
-          : `picked in ${draw.label} · draw ${fmt(draw.attempts)}`;
+          ? t.matchedDraw(fmtNum(draw.attempts))
+          : t.pickedInDraw(riwayaLabel(draw.riwaya), fmtNum(draw.attempts));
       $('draw-pill').classList.add('ok');
     };
 
@@ -205,8 +490,8 @@
 
     $('draw-global').textContent = '…';
     $('draw-pagepick').textContent = '…';
-    $('draw-page').textContent = '…';
-    $('draw-pill').textContent = 'drawing…';
+    setPageLabel('…');
+    $('draw-pill').textContent = t.drawing;
     $('draw-pill').classList.remove('ok');
     return (async () => {
       for (const li of rows) {
@@ -237,6 +522,7 @@
   }
 
   function renderPage() {
+    const t = T();
     const page = state.viewPage;
     const { surahs, verses, bismillah, fatihaBasmalaIsVerse } = state.data;
     const indices = state.pageIndex[page];
@@ -261,7 +547,7 @@
       const span = el('span', 'ayah' + (isCurrent ? ' highlight' : ''), text);
       if (p1 !== p2) {
         span.classList.add('spans');
-        span.title = page === p1 ? `Continues on page ${p2}` : `Starts on page ${p1}`;
+        span.title = page === p1 ? t.spansNext(p2) : t.spansPrev(p1);
       }
       block.append(span, ' ');
     }
@@ -271,7 +557,7 @@
     const names = [...new Set([first[0], last[0]])].map((n) => surahs[n - 1].ar);
     $('page-surahs').textContent = names.join(' · ');
     $('page-juz').replaceChildren('الجُزْءُ ', el('span', 'num', ar(first[4])));
-    $('page-label-num').textContent = page;
+    $('page-label-num').textContent = fmtPlain(page);
     $('page-prev').disabled = page <= 1;
     $('page-next').disabled = page >= state.data.totalPages;
     $('page-back').hidden = !state.current || page === state.current.page;
@@ -288,8 +574,8 @@
       b.type = 'button';
       b.append(
         el('span', `hi-ar quran font-${h.r}`, h.name),
-        el('span', 'hi-ref', `${h.s}:${h.a}`),
-        el('span', 'badge badge-sm', h.r === 'warsh' ? 'Warsh' : 'Hafs')
+        el('span', 'hi-ref', fmtPlain(`${h.s}:${h.a}`)),
+        el('span', 'badge badge-sm', riwayaLabel(h.r))
       );
       b.addEventListener('click', () => openRef(h.r, h.s, h.a));
       li.append(b);
@@ -321,7 +607,7 @@
     $('fab').hidden = false;
     const span = currentSpan();
     history.replaceState(null, '', `#${state.riwaya}/${span.first.s}:${span.first.a}`);
-    document.title = `${span.first.surah.en} ${span.ref} · Random Ayah`;
+    document.title = T().pageTitle(span);
 
     renderCard();
     renderPage();
@@ -345,7 +631,6 @@
       const r = rollAligned(state.data.verses, state.pageIndex, rng, 7);
       const draw = {
         riwaya: state.riwaya,
-        label: state.data.label,
         totalVerses: state.data.totalVerses,
         ref: refOf(r.index),
         page: r.page,
@@ -364,7 +649,7 @@
     const idx = data.verses.findIndex((v) => v[0] === s && v[1] === a);
     if (idx < 0) {
       const surah = data.surahs[s - 1];
-      toast(surah ? `Surah ${s} has ${surah.count} ayahs in ${data.label}` : `Verse ${s}:${a} not found`);
+      toast(surah ? T().surahRangeErr(s, surah.count, riwayaLabel(riwaya)) : T().verseNotFound(s, a));
       return false;
     }
     if (riwaya !== state.riwaya || !state.data) await setRiwaya(riwaya);
@@ -375,7 +660,7 @@
   async function openPageRef(riwaya, page) {
     const data = await loadRiwaya(riwaya);
     if (page < 1 || page > data.totalPages) {
-      toast(`Page must be between 1 and ${data.totalPages}`);
+      toast(T().pageRangeErr(data.totalPages));
       return false;
     }
     if (riwaya !== state.riwaya || !state.data) await setRiwaya(riwaya);
@@ -418,7 +703,8 @@
         scrollTop: false,
       });
       const nextRef = currentSpan().ref;
-      toast(nextRef === prevRef ? `Switched to ${state.data.label}` : `Switched to ${state.data.label} (${nextRef})`);
+      const label = riwayaLabel(key);
+      toast(nextRef === prevRef ? T().switched(label) : T().switchedRef(label, nextRef));
     } finally {
       state.switching = false;
     }
@@ -442,8 +728,8 @@
   async function copyVerse() {
     if (!state.current) return;
     const span = currentSpan();
-    const ok = await copyText(`${span.text}\n— ${span.first.surah.en} ${span.ref} (${state.data.label})`);
-    toast(ok ? 'Verse copied' : 'Could not copy');
+    const ok = await copyText(T().copyLine(span, riwayaLabel(state.riwaya)));
+    toast(ok ? T().copied : T().copyFailed);
   }
 
   async function shareVerse() {
@@ -452,19 +738,20 @@
     const url = location.href;
     if (navigator.share && /^https?:/.test(location.protocol)) {
       try {
-        await navigator.share({ title: `${span.first.surah.en} ${span.ref}`, text: span.text, url });
+        await navigator.share({ title: T().shareTitle(span), text: span.text, url });
         return;
       } catch {
         /* cancelled: fall through to copy */
       }
     }
-    toast((await copyText(url)) ? 'Link copied' : 'Could not copy the link');
+    toast((await copyText(url)) ? T().linkCopied : T().linkCopyFailed);
   }
 
   // ---------- wiring ----------
 
   $$('[data-roll]').forEach((b) => b.addEventListener('click', roll));
   $$('.riwaya-switch [data-riwaya]').forEach((b) => b.addEventListener('click', () => switchRiwaya(b.dataset.riwaya)));
+  $('lang-toggle').addEventListener('click', () => setLang(state.lang === 'ar' ? 'en' : 'ar'));
   $('copy-btn').addEventListener('click', copyVerse);
   $('share-btn').addEventListener('click', shareVerse);
   $('page-prev').addEventListener('click', () => goToPage(state.viewPage - 1));
@@ -498,18 +785,20 @@
     window.addEventListener('load', () => {
       const hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (hadController) toast('Updated — reopen or refresh for the latest version');
+        if (hadController) toast(T().updatedToast);
       });
       navigator.serviceWorker
         .register('sw.js')
         .then(() => navigator.serviceWorker.ready)
         .then(() => {
           root.dataset.offline = 'ready';
-          $('offline-status').textContent = 'Ready: this device can use the app offline.';
-          if (!hadController) toast('Ready to use offline');
+          state.offlineState = 'ready';
+          updateOfflineStatus();
+          if (!hadController) toast(T().offlineReadyToast);
         })
         .catch(() => {
-          $('offline-status').textContent = 'Offline mode could not be set up in this browser.';
+          state.offlineState = 'error';
+          updateOfflineStatus();
         });
     });
   }
@@ -529,7 +818,7 @@
   });
   window.addEventListener('appinstalled', () => {
     $('install-btn').hidden = true;
-    toast('Installed. You can open it from your home screen.');
+    toast(T().installedToast);
   });
   const help = $('help');
   $('help-open').addEventListener('click', () => help.showModal());
@@ -542,45 +831,38 @@
     if (e.ctrlKey || e.metaKey || e.altKey || help.open) return;
     const tag = e.target.tagName;
     const onControl = tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'A';
-    switch (e.key) {
-      case ' ':
-      case 'Enter':
-        if (onControl) return; // let the focused control handle it
-        e.preventDefault();
-        roll();
-        break;
-      case 'ArrowLeft':
-        goToPage(state.viewPage + 1);
-        break;
-      case 'ArrowRight':
-        goToPage(state.viewPage - 1);
-        break;
-      case 'h':
-      case 'H':
+    if (e.key === ' ' || e.key === 'Enter') {
+      if (onControl) return; // let the focused control handle it
+      e.preventDefault();
+      roll();
+      return;
+    }
+    if (e.key === 'ArrowLeft') return goToPage(state.viewPage + 1);
+    if (e.key === 'ArrowRight') return goToPage(state.viewPage - 1);
+    if (e.key === '?' || e.key === '؟') return help.showModal();
+    switch (e.code) {
+      case 'KeyH':
         switchRiwaya('hafs');
         break;
-      case 'w':
-      case 'W':
+      case 'KeyW':
         switchRiwaya('warsh');
         break;
-      case 'c':
-      case 'C':
-        copyVerse();
+      case 'KeyL':
+        setLang(state.lang === 'ar' ? 'en' : 'ar');
         break;
-      case '?':
-        help.showModal();
+      case 'KeyC':
+        copyVerse();
         break;
     }
   });
 
   window.addEventListener('resize', fitPage);
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(fitPage);
+  if (document.fonts) {
+    if (document.fonts.ready) document.fonts.ready.then(fitPage);
+    if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitPage);
   }
 
   // ---------- start & URL hash routing ----------
-
-  const toAsciiDigits = (s) => s.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
 
   function showWelcome() {
     state.current = null;
@@ -588,7 +870,7 @@
     $('welcome').hidden = false;
     $('result').hidden = true;
     $('fab').hidden = true;
-    document.title = 'Random Ayah';
+    document.title = T().brand;
   }
 
   // Handles #warsh/4:10, #hafs/2:255, #2:255, #warsh/p78, #p42, #roll, #warsh/roll
@@ -636,7 +918,7 @@
 
   (async function init() {
     setFontScale(state.fontScale);
-    renderHistory();
+    setLang(state.lang);
     try {
       await applyHash(true);
     } catch (err) {
