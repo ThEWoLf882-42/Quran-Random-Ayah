@@ -1088,54 +1088,287 @@ html[data-theme='dark'] .step-num {
 @media (max-width: 1099px) {
   .result {
     grid-template-columns: minmax(0, 1fr);
-    max-width: 760px;
+    max-width: 720px;
     margin: 0 auto;
+    gap: 14px;
+  }
+  /* On phones/tablets, place the Mushaf page right under the picked verse card. */
+  .col-main {
+    display: contents;
+  }
+  .verse-card {
+    order: 1;
   }
   .col-page {
     position: static;
+    order: 2;
+  }
+  .col-main > .panel:nth-of-type(1) {
+    order: 3;
+  }
+  .col-main > .panel:nth-of-type(2) {
+    order: 4;
   }
 }
 
 @media (max-width: 720px) {
+  body {
+    padding-bottom: 92px;
+  }
   .appbar {
     grid-template-columns: 1fr auto;
+    gap: 6px 8px;
+    padding: 8px 12px;
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .brand {
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 1.05rem;
+  }
+  .brand-name {
+    font-size: 0.94rem;
+    white-space: nowrap;
+  }
+  .appbar-actions {
+    gap: 4px;
+  }
+  .appbar .icon-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 7px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+  }
+  .appbar .icon-btn .icon {
+    width: 17px;
+    height: 17px;
+  }
+  .install-btn span {
+    display: none;
   }
   .riwaya-switch {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-self: center;
+    width: min(290px, 100%);
+    padding: 3px;
+    border-radius: 12px;
   }
-  .brand-name {
-    font-size: 1rem;
+  .riwaya-switch button {
+    flex: 1;
+    justify-content: center;
+    padding: 5px 10px;
+    font-size: 0.88rem;
+    border-radius: 9px;
   }
-  .size-control {
-    display: none;
+  .main {
+    padding: 12px 12px 16px;
+  }
+
+  /* Compact welcome so the hero CTA fits above the fold on phones */
+  .welcome {
+    margin-top: 4px;
+    padding: 18px 14px 20px;
+    border-radius: 20px;
+  }
+  .eyebrow {
+    margin-bottom: 10px;
+    padding: 4px 12px;
+    font-size: 0.78rem;
+  }
+  .welcome h1 {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+  }
+  .lead {
+    font-size: 0.92rem;
+    margin-bottom: 16px;
   }
   .steps {
     grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 18px;
   }
-  .draw-grid {
-    grid-template-columns: 1fr;
+  .steps li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: start;
+    padding: 11px 13px;
+    border-radius: 14px;
   }
-  .draw-eq {
-    justify-self: center;
-    transform: rotate(90deg);
+  .step-num {
+    grid-row: span 2;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    margin: 2px 0 0;
   }
-  .ticker li {
-    grid-template-columns: 4.8em 3.8em 1fr auto;
-    gap: 6px;
+  .steps h3 {
+    font-size: 0.92rem;
+    margin: 0;
   }
-  .col-page {
-    margin-inline: -4px;
+  .steps p {
+    font-size: 0.84rem;
+    line-height: 1.4;
   }
-  .page-text {
-    font-size: calc(1.25rem * var(--q-scale));
+  .roll-btn-hero {
+    width: 100%;
+    justify-content: center;
+    padding: 13px 24px;
+    font-size: 1.02rem;
+  }
+  .welcome .hint {
+    display: none;
+  }
+
+  /* Verse card */
+  .verse-card {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+  .surah-ar {
+    font-size: 1.38rem;
+  }
+  .surah-en {
+    font-size: 0.82rem;
   }
   .verse-text {
-    font-size: calc(1.7rem * var(--q-scale));
+    margin: 12px 0 16px;
+    font-size: calc(1.62rem * var(--q-scale));
+    line-height: 2.05;
+  }
+  .chips {
+    gap: 6px;
+  }
+  .chip {
+    padding: 4px 9px;
+    font-size: 0.78rem;
+  }
+  .card-actions {
+    margin-top: 14px;
+    padding-top: 12px;
+    gap: 8px;
+  }
+  .card-actions .btn {
+    flex: 1;
+    justify-content: center;
+    padding: 9px 12px;
+    font-size: 0.88rem;
+  }
+
+  /* Mushaf page */
+  .page-frame {
+    padding: 12px 12px 14px;
+    border-radius: 12px;
+  }
+  .page-head {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 6px;
+    font-size: 0.95rem;
+    padding-bottom: 7px;
+  }
+  #page-surahs,
+  #page-juz {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .page-nav {
+    min-width: 126px;
+    gap: 4px;
+    padding: 2px 3px;
+  }
+  .page-nav-btn {
+    width: 28px;
+    height: 28px;
+  }
+  .page-of {
+    font-size: 0.82rem;
+    padding: 0 3px;
+  }
+  .page-text {
+    font-size: calc(1.3rem * var(--q-scale));
+    line-height: 2.05;
+  }
+
+  /* Draw & Recent panels */
+  .panel {
+    padding: 14px;
+    border-radius: 16px;
+  }
+  .draw-grid {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 6px;
+  }
+  .draw-box {
+    padding: 9px 10px;
+    border-radius: 12px;
+  }
+  .draw-label {
+    font-size: 0.72rem;
+  }
+  .draw-value {
+    font-size: 1.12rem;
+  }
+  .draw-eq {
+    width: 26px;
+    height: 26px;
+    font-size: 0.85rem;
+  }
+  .ticker {
+    font-size: 0.75rem;
+  }
+  .ticker li {
+    grid-template-columns: 4.5em 3.6em 1fr auto;
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  .history {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 2px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .history::-webkit-scrollbar {
+    display: none;
+  }
+  .history li {
+    flex: 0 0 144px;
+    scroll-snap-align: start;
+  }
+
+  /* Floating action */
+  .fab {
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .fab .roll-btn {
+    padding: 12px 24px;
+    font-size: 0.98rem;
   }
   .fab .roll-btn kbd {
     display: none;
+  }
+}
+
+@media (max-width: 370px) {
+  .brand-name {
+    font-size: 0.85rem;
+  }
+  .appbar .icon-btn {
+    min-width: 31px;
+    height: 31px;
+    padding: 0 5px;
   }
 }
 

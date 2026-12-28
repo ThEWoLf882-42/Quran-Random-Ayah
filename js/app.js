@@ -757,6 +757,29 @@
   $('page-prev').addEventListener('click', () => goToPage(state.viewPage - 1));
   $('page-next').addEventListener('click', () => goToPage(state.viewPage + 1));
   $('page-back').addEventListener('click', () => goToPage(state.current.page));
+
+  // Touch swipe on the Mushaf page (RTL book feel: swipe right -> next page, swipe left -> previous page).
+  let touchStart = null;
+  $('page-frame').addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length === 1) touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    },
+    { passive: true }
+  );
+  $('page-frame').addEventListener(
+    'touchend',
+    (e) => {
+      if (!touchStart || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStart.x;
+      const dy = e.changedTouches[0].clientY - touchStart.y;
+      touchStart = null;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        goToPage(state.viewPage + (dx > 0 ? 1 : -1));
+      }
+    },
+    { passive: true }
+  );
   $('font-down').addEventListener('click', () => setFontScale(state.fontScale - 0.1));
   $('font-up').addEventListener('click', () => setFontScale(state.fontScale + 0.1));
   $('history-clear').addEventListener('click', () => {
