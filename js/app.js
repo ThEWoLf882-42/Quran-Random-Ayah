@@ -217,6 +217,25 @@
     })();
   }
 
+  function fitPage() {
+    const container = $('page-text');
+    if (!container || !state.current) return;
+    container.style.removeProperty('--page-fit');
+    if (!matchMedia('(max-width: 1099px)').matches && state.fontScale <= 1) {
+      let fit = 1;
+      while (container.scrollHeight > container.clientHeight + 2 && fit > 0.62) {
+        fit = Math.round((fit - 0.03) * 100) / 100;
+        container.style.setProperty('--page-fit', fit);
+      }
+    }
+    const hl = container.querySelector('.ayah.highlight');
+    if (hl && container.scrollHeight > container.clientHeight + 2) {
+      container.scrollTop = Math.max(0, hl.offsetTop - container.clientHeight / 2 + hl.offsetHeight / 2);
+    } else {
+      container.scrollTop = 0;
+    }
+  }
+
   function renderPage() {
     const page = state.viewPage;
     const { surahs, verses, bismillah, fatihaBasmalaIsVerse } = state.data;
@@ -252,11 +271,12 @@
     const names = [...new Set([first[0], last[0]])].map((n) => surahs[n - 1].ar);
     $('page-surahs').textContent = names.join(' · ');
     $('page-juz').replaceChildren('الجُزْءُ ', el('span', 'num', ar(first[4])));
-    $('page-num').textContent = ar(page);
     $('page-label-num').textContent = page;
     $('page-prev').disabled = page <= 1;
     $('page-next').disabled = page >= state.data.totalPages;
     $('page-back').hidden = !state.current || page === state.current.page;
+
+    fitPage();
   }
 
   function renderHistory() {
@@ -306,8 +326,13 @@
     renderCard();
     renderPage();
     if (opts.recordHistory !== false) addHistory();
-    if (opts.scrollTop !== false && matchMedia('(max-width: 1099px)').matches && window.scrollY > 0) {
-      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    if (opts.scrollTop !== false) {
+      if (matchMedia('(max-width: 1099px)').matches) {
+        if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      } else {
+        const colMain = document.querySelector('.col-main');
+        if (colMain && colMain.scrollTop > 0) colMain.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
     }
     await renderDraw(animate);
   }
@@ -394,6 +419,7 @@
     store.set('fontScale', state.fontScale);
     $('font-down').disabled = state.fontScale <= 0.8;
     $('font-up').disabled = state.fontScale >= 1.6;
+    fitPage();
   }
 
   async function copyVerse() {
@@ -529,6 +555,11 @@
         break;
     }
   });
+
+  window.addEventListener('resize', fitPage);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(fitPage);
+  }
 
   // ---------- start ----------
 

@@ -476,8 +476,12 @@ html[data-theme='dark'] .step-num {
   align-items: start;
 }
 .col-main {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
+}
+.col-main > * {
+  flex: none;
 }
 .col-page {
   position: sticky;
@@ -739,53 +743,100 @@ html[data-theme='dark'] .step-num {
 }
 
 /* ---------- Mushaf page ---------- */
-.page-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.page-label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-.page-label b {
-  color: var(--ink);
-}
-
 .page-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   background: var(--page);
   border-radius: 10px;
-  padding: clamp(14px, 2.4vw, 26px) clamp(14px, 2.6vw, 30px) 14px;
+  padding: clamp(14px, 2.4vw, 24px) clamp(14px, 2.6vw, 30px) 12px;
   border: 2px solid var(--gold);
   box-shadow: inset 0 0 0 5px var(--page), inset 0 0 0 6px var(--gold-soft), var(--shadow);
 }
 
 .page-head {
-  display: flex;
-  justify-content: space-between;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(136px, 44%) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 10px;
   color: var(--gold);
   font-size: calc(1.05rem * var(--q-scale));
-  padding: 2px 6px 6px;
+  padding: 0 2px 8px;
   border-bottom: 1px solid var(--gold-soft);
   margin-bottom: 6px;
 }
+#page-surahs {
+  justify-self: start;
+}
+#page-juz {
+  justify-self: end;
+}
+.page-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+  padding: 3px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-soft);
+  background: color-mix(in srgb, var(--gold-soft) 18%, transparent);
+  font-family: var(--ui);
+}
+.page-of {
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  padding: 0 6px;
+}
+.page-of b {
+  color: var(--ink);
+}
+.page-nav-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--gold);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+.page-nav-btn .icon {
+  width: 17px;
+  height: 17px;
+}
+.page-nav-btn:hover:not(:disabled) {
+  background: var(--gold-soft);
+}
+.page-nav-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.page-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.page-back-btn {
+  width: 26px;
+  height: 26px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.page-back-btn .icon {
+  width: 15px;
+  height: 15px;
+}
+.page-back-btn:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
 
 .page-text {
-  font-size: calc(1.5rem * var(--q-scale));
-  line-height: 2.15;
+  font-size: calc(1.5rem * var(--q-scale) * var(--page-fit, 1));
+  line-height: 2.05;
 }
 .ayat {
   text-align: justify;
@@ -808,10 +859,10 @@ html[data-theme='dark'] .step-num {
 
 .surah-header {
   position: relative;
-  margin: 10px 0 2px;
+  margin: 0.35em 0 0.1em;
   padding: 2px 0;
   text-align: center;
-  font-size: 1.15em;
+  font-size: 1.12em;
   color: var(--accent);
   border: 1.5px solid var(--gold);
   border-radius: 10px;
@@ -819,28 +870,9 @@ html[data-theme='dark'] .step-num {
 }
 .basmala {
   text-align: center;
-  font-size: 1.05em;
+  font-size: 1.02em;
 }
 
-.page-foot {
-  display: flex;
-  justify-content: center;
-  margin-top: 8px;
-}
-.page-num {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1.5px solid var(--gold);
-  color: var(--gold);
-  /* The KFGQPC fonts draw any digit as an ayah ornament, so numbers use a plain Arabic UI font. */
-  font-family: 'Segoe UI', Tahoma, 'Noto Naskh Arabic', var(--ui);
-  font-size: 0.95rem;
-  font-weight: 600;
-}
 .page-head .num {
   font-family: 'Segoe UI', Tahoma, 'Noto Naskh Arabic', var(--ui);
   font-size: 0.85em;
@@ -937,6 +969,98 @@ html[data-theme='dark'] .step-num {
 }
 
 /* ---------- Responsive ---------- */
+@media (min-width: 1100px) {
+  html[data-view='result'],
+  html[data-view='result'] body {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  html[data-view='result'] body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+  html[data-view='result'] .appbar {
+    flex: none;
+  }
+  html[data-view='result'] .main {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    padding: 16px clamp(16px, 3vw, 32px) 0;
+  }
+  html[data-view='result'] .result {
+    height: 100%;
+    min-height: 0;
+    align-items: stretch;
+  }
+  html[data-view='result'] .col-main {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 8px 92px 2px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  html[data-view='result'] .col-page {
+    position: static;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 16px;
+  }
+  html[data-view='result'] .page-frame {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    padding: 14px clamp(18px, 2.2vw, 28px) 12px;
+    overflow: hidden;
+  }
+  html[data-view='result'] .page-text {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-soft) transparent;
+  }
+  html[data-view='result'] .fab {
+    width: min(1280px, 100%);
+    padding: 0 clamp(16px, 3vw, 32px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(16px, 2.5vw, 32px);
+    justify-items: center;
+    pointer-events: none;
+  }
+  html[data-view='result'] .fab .roll-btn {
+    pointer-events: auto;
+  }
+  html[data-view='result'] .col-main::-webkit-scrollbar,
+  html[data-view='result'] .page-text::-webkit-scrollbar {
+    width: 6px;
+  }
+  html[data-view='result'] .col-main::-webkit-scrollbar-track,
+  html[data-view='result'] .page-text::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  html[data-view='result'] .col-main::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 999px;
+  }
+  html[data-view='result'] .page-text::-webkit-scrollbar-thumb {
+    background: var(--gold-soft);
+    border-radius: 999px;
+  }
+}
+
 @media (max-width: 1099px) {
   .result {
     grid-template-columns: minmax(0, 1fr);

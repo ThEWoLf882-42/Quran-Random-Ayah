@@ -177,29 +177,25 @@
         </div>
 
         <div class="col-page">
-          <div class="page-toolbar">
-            <!-- Mushaf pages turn right-to-left: the left arrow goes to the next page. -->
-            <button type="button" class="icon-btn" id="page-next" aria-label="Next page">
-              <svg class="icon"><use href="#i-left" /></svg>
-            </button>
-            <div class="page-label">
-              Page <b id="page-label-num">1</b> of 604
-              <button type="button" class="link-btn" id="page-back" hidden>
-                <svg class="icon"><use href="#i-target" /></svg>Back to the verse
-              </button>
-            </div>
-            <button type="button" class="icon-btn" id="page-prev" aria-label="Previous page">
-              <svg class="icon"><use href="#i-right" /></svg>
-            </button>
-          </div>
-
           <div class="page-frame" id="page-frame">
-            <div class="page-head quran" lang="ar" dir="rtl">
-              <span id="page-surahs"></span>
-              <span id="page-juz"></span>
+            <div class="page-head" lang="ar" dir="rtl">
+              <span class="quran" id="page-surahs"></span>
+              <div class="page-nav" dir="ltr">
+                <!-- Mushaf pages turn right-to-left: the left arrow goes to the next page. -->
+                <button type="button" class="page-nav-btn" id="page-next" aria-label="Next page">
+                  <svg class="icon"><use href="#i-left" /></svg>
+                </button>
+                <span class="page-of"><b id="page-label-num">1</b>/604</span>
+                <button type="button" class="page-nav-btn page-back-btn" id="page-back" aria-label="Back to verse" title="Back to verse" hidden>
+                  <svg class="icon"><use href="#i-target" /></svg>
+                </button>
+                <button type="button" class="page-nav-btn" id="page-prev" aria-label="Previous page">
+                  <svg class="icon"><use href="#i-right" /></svg>
+                </button>
+              </div>
+              <span class="quran" id="page-juz"></span>
             </div>
             <div class="page-text quran" id="page-text" lang="ar" dir="rtl"></div>
-            <div class="page-foot"><span class="page-num" id="page-num"></span></div>
           </div>
         </div>
       </section>
