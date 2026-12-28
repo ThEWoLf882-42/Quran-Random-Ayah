@@ -34,7 +34,7 @@ The logic is in `js/selection.js`. Random numbers come from `crypto.getRandomVal
 
 ## Features
 
-- **Hafs / Warsh switch**: each riwaya uses its own KFGQPC text, verse numbering, 604-page layout and font.
+- **Hafs / Warsh switch**: each riwaya uses its own KFGQPC text, verse numbering, 604-page layout and font. Switching keeps the same verse (mapped across both riwayas, including verses whose numbering or boundaries differ).
 - Mushaf page view with page-by-page browsing and a "Back to the verse" button.
 - "How it was picked" panel showing the last draws and the match.
 - Recent picks, copy, share link, light/dark theme, Arabic text size.

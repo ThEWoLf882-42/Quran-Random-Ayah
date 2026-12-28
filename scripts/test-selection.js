@@ -61,6 +61,53 @@ for (const key of ['hafs', 'warsh']) {
   );
 }
 
-const hafs = ctx.window.QURAN_DATA.hafs.verses.find((v) => v[0] === 2 && v[1] === 255);
-assert(hafs[2] === 42, 'Hafs: Ayat al-Kursi on page 42');
+const hafsData = ctx.window.QURAN_DATA.hafs;
+const warshData = ctx.window.QURAN_DATA.warsh;
+const findIdx = (data, s, a) => data.verses.findIndex((v) => v[0] === s && v[1] === a);
+
+const hafsKursi = findIdx(hafsData, 2, 255);
+const warshKursi1 = findIdx(warshData, 2, 253);
+const warshKursi2 = findIdx(warshData, 2, 254);
+assert(hafsData.verses[hafsKursi][2] === 42, 'Hafs: Ayat al-Kursi on page 42');
+assert(
+  Array.isArray(hafsData.map[hafsKursi]) &&
+    hafsData.map[hafsKursi][0] === warshKursi1 &&
+    hafsData.map[hafsKursi][1] === warshKursi2,
+  'Hafs 2:255 (Ayat al-Kursi) maps to Warsh 2:253-254'
+);
+assert(
+  warshData.map[warshKursi1] === hafsKursi && warshData.map[warshKursi2] === hafsKursi,
+  'Warsh 2:253 & 2:254 map back to Hafs 2:255'
+);
+
+const hafs256 = findIdx(hafsData, 2, 256);
+const warsh255 = findIdx(warshData, 2, 255);
+assert(hafsData.map[hafs256] === warsh255 && warshData.map[warsh255] === hafs256, 'Hafs 2:256 <-> Warsh 2:255');
+
+const hafsFatiha7 = findIdx(hafsData, 1, 7);
+const warshFatiha6 = findIdx(warshData, 1, 6);
+const warshFatiha7 = findIdx(warshData, 1, 7);
+assert(
+  Array.isArray(hafsData.map[hafsFatiha7]) &&
+    hafsData.map[hafsFatiha7][0] === warshFatiha6 &&
+    hafsData.map[hafsFatiha7][1] === warshFatiha7,
+  'Hafs 1:7 maps to Warsh 1:6-7'
+);
+assert(warshData.map[warshFatiha6] === hafsFatiha7 && warshData.map[warshFatiha7] === hafsFatiha7, 'Warsh 1:6 & 1:7 map to Hafs 1:7');
+
+for (const [from, to] of [
+  [hafsData, warshData],
+  [warshData, hafsData],
+]) {
+  assert(from.map.length === from.verses.length, `${from.key}: map length matches verses`);
+  from.map.forEach((m, i) => {
+    const [a, b] = Array.isArray(m) ? m : [m, m];
+    assert(a >= 0 && b < to.verses.length && a <= b, `${from.key} map[${i}] bounds`);
+    assert(
+      from.verses[i][0] === to.verses[a][0] && from.verses[i][0] === to.verses[b][0],
+      `${from.key} map[${i}] stays in same surah`
+    );
+  });
+}
+
 console.log('All checks passed.');

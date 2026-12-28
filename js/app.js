@@ -36,9 +36,10 @@
     riwaya: RIWAYAS.includes(store.get('riwaya')) ? store.get('riwaya') : 'hafs',
     data: null,
     pageIndex: null,
-    current: null, // { index, page, draw }
+    current: null, // { index, endIndex, page, draw, origin }
     viewPage: 1,
     rolling: false,
+    switching: false,
     fontScale: store.get('fontScale', 1),
     history: store.get('history', []),
   };
@@ -123,15 +124,36 @@
 
   // ---------- rendering ----------
 
+  function currentSpan() {
+    const start = state.current.index;
+    const end = state.current.endIndex;
+    const first = verseAt(start);
+    const last = verseAt(end);
+    const texts = [];
+    for (let i = start; i <= end; i++) texts.push(state.data.verses[i][5]);
+    return {
+      first,
+      last,
+      multi: start !== end,
+      ref: start === end ? `${first.s}:${first.a}` : `${first.s}:${first.a}–${last.a}`,
+      text: texts.join(' '),
+      p1: first.p1,
+      p2: last.p2,
+    };
+  }
+
   function renderCard() {
-    const v = verseAt(state.current.index);
-    $('card-surah-ar').textContent = 'سُورَةُ ' + v.surah.ar;
-    $('card-surah-en').textContent = v.surah.tr ? `${v.surah.en} · ${v.surah.tr}` : v.surah.en;
-    $('card-verse').textContent = v.text;
-    $('chip-ref').textContent = `${v.s}:${v.a}`;
-    $('chip-ayah').textContent = `Ayah ${v.a} of ${v.surah.count}`;
-    $('chip-page').textContent = v.p1 === v.p2 ? `Page ${v.p1}` : `Pages ${v.p1}–${v.p2}`;
-    $('chip-juz').textContent = `Juz ${v.juz}`;
+    const span = currentSpan();
+    const { first, last, multi } = span;
+    $('card-surah-ar').textContent = 'سُورَةُ ' + first.surah.ar;
+    $('card-surah-en').textContent = first.surah.tr ? `${first.surah.en} · ${first.surah.tr}` : first.surah.en;
+    $('card-verse').textContent = span.text;
+    $('chip-ref').textContent = span.ref;
+    $('chip-ayah').textContent = multi
+      ? `Ayahs ${first.a}–${last.a} of ${first.surah.count}`
+      : `Ayah ${first.a} of ${first.surah.count}`;
+    $('chip-page').textContent = span.p1 === span.p2 ? `Page ${span.p1}` : `Pages ${span.p1}–${span.p2}`;
+    $('chip-juz').textContent = `Juz ${first.juz}`;
 
     const card = $('verse-card');
     if (!reduceMotion) {
@@ -150,26 +172,28 @@
       return Promise.resolve();
     }
 
+    $('draw-total').textContent = fmt(draw.totalVerses);
     const ticker = $('ticker');
     ticker.replaceChildren();
-    const rows = draw.trace.map(([g, page, p], k) => {
-      const attempt = draw.attempts - draw.trace.length + k + 1;
-      const match = g === p;
+    const rows = draw.rows.map(([attempt, gRef, page, pRef, match]) => {
       const li = el('li', match ? 'match' : '');
       li.append(
         el('span', 'tk-n', '#' + fmt(attempt)),
-        el('span', 'tk-g', refOf(g)),
-        el('span', 'tk-p', `p.${page} → ${refOf(p)}`),
+        el('span', 'tk-g', gRef),
+        el('span', 'tk-p', `p.${page} → ${pRef}`),
         el('span', 'tk-r', match ? '✓' : '✕')
       );
       return li;
     });
 
     const finish = () => {
-      $('draw-global').textContent = refOf(state.current.index);
-      $('draw-page').textContent = state.current.page;
-      $('draw-pagepick').textContent = refOf(state.current.index);
-      $('draw-pill').textContent = `matched on draw ${fmt(draw.attempts)}`;
+      $('draw-global').textContent = draw.ref;
+      $('draw-page').textContent = draw.page;
+      $('draw-pagepick').textContent = draw.ref;
+      $('draw-pill').textContent =
+        draw.riwaya === state.riwaya
+          ? `matched on draw ${fmt(draw.attempts)}`
+          : `picked in ${draw.label} · draw ${fmt(draw.attempts)}`;
       $('draw-pill').classList.add('ok');
     };
 
@@ -214,7 +238,7 @@
         container.append(block);
       }
 
-      const isCurrent = state.current && i === state.current.index;
+      const isCurrent = state.current && i >= state.current.index && i <= state.current.endIndex;
       const span = el('span', 'ayah' + (isCurrent ? ' highlight' : ''), text);
       if (p1 !== p2) {
         span.classList.add('spans');
@@ -265,32 +289,44 @@
 
   // ---------- actions ----------
 
-  async function show(index, page, draw, animate) {
-    state.current = { index, page, draw };
+  async function show(index, page, draw, animate, opts) {
+    opts = opts || {};
+    const endIndex = opts.endIndex != null ? opts.endIndex : index;
+    const origin = opts.origin || { riwaya: state.riwaya, index, endIndex, page };
+    state.current = { index, endIndex, page, draw, origin };
     state.viewPage = page;
     $('welcome').hidden = true;
     $('result').hidden = false;
     $('fab').hidden = false;
-    const v = verseAt(index);
-    history.replaceState(null, '', `#${state.riwaya}/${v.s}:${v.a}`);
-    document.title = `${v.surah.en} ${v.s}:${v.a} · Random Ayah`;
+    const span = currentSpan();
+    history.replaceState(null, '', `#${state.riwaya}/${span.first.s}:${span.first.a}`);
+    document.title = `${span.first.surah.en} ${span.ref} · Random Ayah`;
 
     renderCard();
     renderPage();
-    addHistory();
-    if (matchMedia('(max-width: 1099px)').matches && window.scrollY > 0) {
+    if (opts.recordHistory !== false) addHistory();
+    if (opts.scrollTop !== false && matchMedia('(max-width: 1099px)').matches && window.scrollY > 0) {
       window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
     }
     await renderDraw(animate);
   }
 
   async function roll() {
-    if (state.rolling || !state.data) return;
+    if (state.rolling || state.switching || !state.data) return;
     state.rolling = true;
     root.classList.add('is-rolling');
     try {
       const r = rollAligned(state.data.verses, state.pageIndex, rng, 7);
-      await show(r.index, r.page, { attempts: r.attempts, trace: r.trace }, true);
+      const draw = {
+        riwaya: state.riwaya,
+        label: state.data.label,
+        totalVerses: state.data.totalVerses,
+        ref: refOf(r.index),
+        page: r.page,
+        attempts: r.attempts,
+        rows: r.trace.map(([g, page, p], k) => [r.attempts - r.trace.length + k + 1, refOf(g), page, refOf(p), g === p]),
+      };
+      await show(r.index, r.page, draw, true);
     } finally {
       state.rolling = false;
       root.classList.remove('is-rolling');
@@ -306,11 +342,42 @@
   }
 
   async function switchRiwaya(key) {
-    if (key === state.riwaya || state.rolling) return;
-    await setRiwaya(key);
-    if (state.current) {
-      await roll();
-      toast(`Switched to ${state.data.label} and picked a new verse`);
+    if (key === state.riwaya || state.rolling || state.switching) return;
+    state.switching = true;
+    try {
+      const prevData = state.data;
+      const prev = state.current;
+      const prevRef = prev ? currentSpan().ref : null;
+      await setRiwaya(key);
+      if (!prev) return;
+
+      let nextStart;
+      let nextEnd;
+      let nextPage;
+      if (prev.origin && prev.origin.riwaya === key) {
+        nextStart = prev.origin.index;
+        nextEnd = prev.origin.endIndex;
+        nextPage = prev.origin.page;
+      } else {
+        const mapped = prevData.map[prev.index];
+        if (Array.isArray(mapped)) {
+          [nextStart, nextEnd] = mapped;
+        } else {
+          nextStart = nextEnd = mapped;
+        }
+        nextPage = state.data.verses[nextStart][2];
+      }
+
+      await show(nextStart, nextPage, prev.draw, false, {
+        endIndex: nextEnd,
+        origin: prev.origin,
+        recordHistory: false,
+        scrollTop: false,
+      });
+      const nextRef = currentSpan().ref;
+      toast(nextRef === prevRef ? `Switched to ${state.data.label}` : `Switched to ${state.data.label} (${nextRef})`);
+    } finally {
+      state.switching = false;
     }
   }
 
@@ -330,18 +397,18 @@
 
   async function copyVerse() {
     if (!state.current) return;
-    const v = verseAt(state.current.index);
-    const ok = await copyText(`${v.text}\n— ${v.surah.en} ${v.s}:${v.a} (${state.data.label})`);
+    const span = currentSpan();
+    const ok = await copyText(`${span.text}\n— ${span.first.surah.en} ${span.ref} (${state.data.label})`);
     toast(ok ? 'Verse copied' : 'Could not copy');
   }
 
   async function shareVerse() {
     if (!state.current) return;
-    const v = verseAt(state.current.index);
+    const span = currentSpan();
     const url = location.href;
     if (navigator.share && /^https?:/.test(location.protocol)) {
       try {
-        await navigator.share({ title: `${v.surah.en} ${v.s}:${v.a}`, text: v.text, url });
+        await navigator.share({ title: `${span.first.surah.en} ${span.ref}`, text: span.text, url });
         return;
       } catch {
         /* cancelled: fall through to copy */
@@ -385,14 +452,17 @@
   // Service workers only run over https or localhost, not when index.html is opened as a file.
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => {
-      const firstInstall = !navigator.serviceWorker.controller;
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController) toast('Updated — reopen or refresh for the latest version');
+      });
       navigator.serviceWorker
         .register('sw.js')
         .then(() => navigator.serviceWorker.ready)
         .then(() => {
           root.dataset.offline = 'ready';
           $('offline-status').textContent = 'Ready: this device can use the app offline.';
-          if (firstInstall) toast('Ready to use offline');
+          if (!hadController) toast('Ready to use offline');
         })
         .catch(() => {
           $('offline-status').textContent = 'Offline mode could not be set up in this browser.';
