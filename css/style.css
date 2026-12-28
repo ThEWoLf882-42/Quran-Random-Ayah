@@ -18,13 +18,16 @@
   --quran-font: var(--font-hafs);
   --ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  --bg: #f5efe3;
-  --bg-glow: #fbf6ec;
+  --bg: #f4ede0;
+  --bg-gradient:
+    radial-gradient(950px 680px at 85% 8%, rgba(255, 252, 244, 0.95), transparent 62%),
+    radial-gradient(850px 620px at 12% 88%, rgba(226, 211, 184, 0.65), transparent 62%),
+    linear-gradient(155deg, #f8f3e8 0%, #f1e8d8 52%, #ece2cf 100%);
   --surface: #fffdf8;
   --surface-2: #f3ebdc;
   --ink: #1e1a15;
-  --muted: #6e6555;
-  --line: #e7dcc8;
+  --muted: #595042;
+  --line: #ddd0b9;
   --accent: #0d6a4f;
   --accent-hover: #0a5940;
   --accent-ink: #ffffff;
@@ -32,28 +35,35 @@
   --gold: #a9833a;
   --gold-soft: #ead9b2;
   --page: #fffaf0;
+  --pattern-opacity: 0.25;
+  --pattern-filter: invert(1) sepia(0.75) saturate(1.15) brightness(0.62);
   --danger: #b4463b;
-  --shadow: 0 1px 2px rgba(60, 40, 10, 0.06), 0 8px 24px rgba(60, 40, 10, 0.08);
+  --shadow: 0 2px 6px rgba(40, 28, 10, 0.08), 0 12px 32px rgba(40, 28, 10, 0.12);
   --radius: 18px;
 }
 
 html[data-theme='dark'] {
-  --bg: #0d1411;
-  --bg-glow: #13201a;
-  --surface: #141d19;
-  --surface-2: #1b2621;
-  --ink: #ece5d8;
-  --muted: #9f978a;
-  --line: #27342e;
+  --bg: #111112;
+  --bg-gradient:
+    radial-gradient(920px 640px at 84% 10%, rgba(196, 162, 100, 0.075), transparent 60%),
+    radial-gradient(820px 600px at 14% 88%, rgba(185, 188, 204, 0.045), transparent 62%),
+    linear-gradient(155deg, #151416 0%, #101012 52%, #0d0d0f 100%);
+  --surface: #18181a;
+  --surface-2: #212124;
+  --ink: #eceae4;
+  --muted: #9b9994;
+  --line: #2b2b2f;
   --accent: #3bb98b;
   --accent-hover: #4fcc9d;
-  --accent-ink: #052419;
+  --accent-ink: #082017;
   --accent-soft: rgba(59, 185, 139, 0.16);
   --gold: #cfa95e;
-  --gold-soft: #4a3d22;
-  --page: #18211d;
+  --gold-soft: #433720;
+  --page: #1a1a1c;
+  --pattern-opacity: 0.145;
+  --pattern-filter: sepia(0.24) saturate(1.1);
   --danger: #e07a6f;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
 html[data-riwaya='warsh'] {
@@ -76,10 +86,29 @@ body {
   min-height: 100vh;
   font-family: var(--ui);
   color: var(--ink);
-  background: radial-gradient(1200px 600px at 50% -200px, var(--bg-glow), var(--bg)) fixed;
+  background: var(--bg-gradient) fixed;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   padding-bottom: 110px;
+}
+
+/* Seamless organic Arabic calligraphy background with soft gradient fade */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: url('../icons/bg-pattern.png') repeat;
+  background-size: 840px 420px;
+  opacity: var(--pattern-opacity);
+  filter: var(--pattern-filter);
+  -webkit-mask-image:
+    radial-gradient(ellipse 95% 85% at 84% 14%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.72) 55%, rgba(0, 0, 0, 0.45) 100%),
+    radial-gradient(ellipse 80% 75% at 14% 88%, rgba(0, 0, 0, 0.85) 0%, transparent 72%);
+  mask-image:
+    radial-gradient(ellipse 95% 85% at 84% 14%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.72) 55%, rgba(0, 0, 0, 0.45) 100%),
+    radial-gradient(ellipse 80% 75% at 14% 88%, rgba(0, 0, 0, 0.85) 0%, transparent 72%);
 }
 
 [hidden] {
@@ -344,6 +373,8 @@ html:not([data-theme='dark']) .show-dark {
 
 /* ---------- Layout ---------- */
 .main {
+  position: relative;
+  z-index: 1;
   max-width: 1280px;
   margin: 0 auto;
   padding: clamp(16px, 3vw, 32px);
@@ -353,7 +384,14 @@ html:not([data-theme='dark']) .show-dark {
 .welcome {
   max-width: 860px;
   margin: 4vh auto 0;
+  padding: clamp(24px, 4vw, 44px);
   text-align: center;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
 }
 .eyebrow {
   display: inline-block;
@@ -707,6 +745,12 @@ html[data-theme='dark'] .step-num {
   gap: 10px;
   flex-wrap: wrap;
   justify-content: center;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.92rem;
 }
@@ -841,7 +885,7 @@ html[data-theme='dark'] .step-num {
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
 }
 .dialog::backdrop {
-  background: rgba(10, 15, 12, 0.5);
+  background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(2px);
 }
 .dialog-head {

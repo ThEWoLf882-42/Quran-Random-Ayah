@@ -10,7 +10,7 @@
  * - Bump VERSION whenever adding/removing files or to force an immediate
  *   full refresh of every cached asset.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `random-ayah-${VERSION}`;
 const INDEX = './index.html';
 const ASSETS = [
@@ -27,6 +27,7 @@ const ASSETS = [
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/bg-pattern.png',
 ];
 
 self.addEventListener('install', (event) => {

@@ -442,7 +442,7 @@
 
   // Browser/phone status-bar color follows the chosen theme, not just the system one.
   function syncThemeColor() {
-    const color = root.dataset.theme === 'dark' ? '#0d1411' : '#f5efe3';
+    const color = root.dataset.theme === 'dark' ? '#111112' : '#f5efe3';
     $$('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color));
   }
   syncThemeColor();
