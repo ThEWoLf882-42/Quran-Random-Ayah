@@ -1,57 +1,124 @@
 # Random Ayah
 
-Open `index.html` in a browser. It needs no server and no internet. Hosted over https (for example on Vercel), it can also be installed on a phone and used fully offline.
+An offline-ready web app (PWA) that picks a random Quran verse using a two-draw alignment rule and displays it highlighted on its full 604-page Madinah Mushaf page—supporting both **Hafs** (`حفص عن عاصم`) and **Warsh** (`ورش عن نافع`).
 
-## Host on Vercel
+Built with plain HTML, CSS, and JavaScript—zero frameworks, zero build step, and works completely offline once cached.
 
-It is a plain static site with no build step. `vercel.json` sets cache headers, and `.vercelignore` leaves out `scripts/`.
+---
 
-- **CLI:** in this folder run `npx vercel` (first time: log in and accept the defaults), then `npx vercel --prod`.
-- **GitHub:** push this folder to a repo, then in Vercel choose *Add New → Project → Import*. Framework preset: **Other**. Leave the build command empty and the output directory as the root.
+## How a Verse Is Picked
 
-Any static host works the same way (Netlify, GitHub Pages, Cloudflare Pages).
+Each roll performs two independent draws using `crypto.getRandomValues` with rejection sampling (no modulo bias):
 
-## Use it offline on a phone
+1. **All-verses draw:** pick one verse uniformly from the entire riwaya (**6,236** verses in Hafs · **6,214** in Warsh).
+2. **Page draw:** pick one of the **604** Madinah Mushaf pages uniformly, then pick one verse uniformly from that page.
 
-1. Open the https link on the phone once while online. The service worker (`sw.js`) caches every file (about 3.4 MB: both riwayas, fonts, icons).
-2. Install it: on **Android/Chrome**, tap **Install** at the top (or menu → *Add to Home screen*). On **iPhone/Safari**, tap Share → *Add to Home Screen*.
-3. It now opens from the home screen like an app and works with no connection.
+If both draws land on the exact same verse, that verse is kept and shown on its Mushaf page; otherwise both draws repeat until they align. A match takes ~6,200 draws on average and completes in under a millisecond.
 
-Updates: phones show the cached version immediately and download any newer files in the background, so changes appear on the next launch. To force every device to re-download everything, change `VERSION` in `sw.js`.
+- In **Warsh**, 4 verses span a page break (`4:44`, `20:86`, `24:36`, `24:42`); they are indexed on both pages and marked with a subtle dotted underline.
+- The selection logic lives in [`js/selection.js`](js/selection.js).
 
-> Offline mode needs https or `localhost`. It does not run when `index.html` is opened directly as a file.
-
-## How a verse is picked
-
-Each roll makes two independent draws:
-
-1. **All-verses draw:** one verse out of every verse of the selected riwaya (Hafs 6,236 · Warsh 6,214).
-2. **Page draw:** one of the 604 Mushaf pages, then one verse on that page.
-
-If both draws land on the same verse, it is shown with its full Mushaf page and highlighted. Otherwise both draws repeat. A match takes about 6,200 draws on average, which runs in under a millisecond. In Warsh, 4 verses run over a page break (4:44, 20:86, 24:36, 24:42); they count as being on both pages.
-
-The logic is in `js/selection.js`. Random numbers come from `crypto.getRandomValues`, with no modulo bias.
+---
 
 ## Features
 
-- **Hafs / Warsh switch**: each riwaya uses its own KFGQPC text, verse numbering, 604-page layout and font. Switching keeps the same verse (mapped across both riwayas, including verses whose numbering or boundaries differ).
-- Mushaf page view with page-by-page browsing and a "Back to the verse" button.
-- "How it was picked" panel showing the last draws and the match.
-- Recent picks, copy, share link, light/dark theme, Arabic text size.
-- Keyboard: `Space`/`Enter` new verse · `←`/`→` next/previous page · `H`/`W` riwaya · `C` copy · `?` help.
-- Links: `index.html#warsh/2:255` opens a verse. `index.html#roll` or `#warsh/roll` picks a new one on open.
+- **Hafs & Warsh with exact verse mapping** — Each riwaya uses its own KFGQPC text, verse numbering, 604-page layout, and Uthmanic font. Switching riwaya keeps the exact same verse instead of re-rolling, mapping across shifted numbers and split/merged boundaries (for example, Ayat al-Kursi `2:255` in Hafs maps to `2:253–254` in Warsh).
+- **Full Mushaf page view** — Displays the complete page with surah headers, Basmala, authentic verse-end ornaments, page-by-page navigation, and a **Back to the verse** button.
+- **Draw transparency** — The **How it was picked** panel shows both aligned draws and the final attempts leading to the match.
+- **Offline mobile app (PWA)** — Installable on Android and iOS; caches all 14 files (~3.4 MB, both riwayas and fonts) for full offline use.
+- **Reading comfort** — Light and dark themes with a seamless calligraphic background, adjustable Arabic text size, recent picks history, one-tap Copy and Share.
+- **Direct & shareable links:**
+  - `#hafs/2:255` or `#warsh/2:253` — open a specific verse directly
+  - `#roll` or `#warsh/roll` — roll a fresh aligned verse on load
 
-## Files
+### Keyboard Shortcuts
 
-- `index.html`, `css/style.css`, `js/app.js`: the website
-- `manifest.webmanifest`, `sw.js`, `icons/`: installable app and offline support
-- `vercel.json`, `.vercelignore`: Vercel hosting config
-- `js/selection.js`: the aligned selection algorithm
-- `data/hafs.js`, `data/warsh.js`: generated data (loaded only when that riwaya is used)
-- `fonts/kfgqpc-hafs.woff2`, `fonts/kfgqpc-warsh.woff2`: KFGQPC Uthmanic fonts
-- `scripts/build-data.js`: rebuilds `data/*.js` from `scripts/raw/` (KFGQPC data, via github.com/thetruetruth/quran-data-kfgqpc)
-- `scripts/test-selection.js`: data and algorithm checks for both riwayas (`node scripts/test-selection.js`)
+| Key | Action |
+| --- | --- |
+| `Space` / `Enter` | Pick a new verse |
+| `←` / `→` | Next / previous Mushaf page (right-to-left) |
+| `H` / `W` | Switch to Hafs / Warsh |
+| `C` | Copy current verse and reference |
+| `?` | Open help and shortcuts |
 
-## Source
+---
 
-Text, page layout and fonts: King Fahd Glorious Quran Printing Complex (KFGQPC), Hafs v18 and Warsh v10.
+## Install on a Phone (Offline Use)
+
+1. Open the deployed `https://` URL once while online and wait for the **"Ready to use offline"** notice.
+2. Add it to your home screen:
+   - **Android (Chrome):** tap **Install** in the top bar (or menu `⋮` → **Add to Home screen**).
+   - **iPhone (Safari):** tap **Share** → **Add to Home Screen**.
+3. Open **Random Ayah** from your home screen—both Hafs and Warsh now work with no internet connection.
+
+> [!NOTE]
+> Service workers only run over `https://` or `localhost`, not when opening `index.html` directly via `file://`. Updates refresh in the background whenever the app is opened online and appear on the next launch. Bump `VERSION` in [`sw.js`](sw.js) when adding or removing cached files.
+
+---
+
+## Run Locally & Deploy
+
+### Local
+
+Open `index.html` directly in a browser, or serve the folder over HTTP to test the service worker and offline mode:
+
+```bash
+python -m http.server 8080
+```
+
+### Deploy to Vercel
+
+No build step or environment variables are needed. [`vercel.json`](vercel.json) configures cache headers (`no-cache` for `/sw.js`, immutable caching for `/fonts/`) and [`.vercelignore`](.vercelignore) excludes `scripts/`.
+
+- **From GitHub:** import the repository at [vercel.com/new](https://vercel.com/new) with **Application Preset: Other**, empty Build Command, and root `./` directory.
+- **From CLI:**
+
+```bash
+npx vercel
+npx vercel --prod
+```
+
+Any static host (GitHub Pages, Netlify, Cloudflare Pages) works the same way.
+
+---
+
+## Development & Tests
+
+Run data integrity, Hafs ↔ Warsh alignment, and statistical distribution checks:
+
+```bash
+node scripts/test-selection.js
+```
+
+Rebuild `data/hafs.js` and `data/warsh.js` (including the 114-surah cross-riwaya verse map) from the raw KFGQPC JSON files:
+
+```bash
+node scripts/build-data.js
+```
+
+### Project Structure
+
+```text
+├── index.html               # App shell, welcome screen, verse card & Mushaf layout
+├── css/style.css            # Light/dark themes, calligraphic backdrop & responsive styles
+├── js/
+│   ├── selection.js         # Aligned two-draw random selection (browser + Node)
+│   └── app.js               # UI state, Mushaf renderer, riwaya switching, PWA wiring
+├── data/
+│   ├── hafs.js              # Generated Hafs data (6,236 verses, 604 pages, Warsh map)
+│   └── warsh.js             # Generated Warsh data (6,214 verses, 604 pages, Hafs map)
+├── fonts/                   # KFGQPC Uthmanic fonts (Hafs v18 & Warsh v10)
+├── icons/                   # App icons & seamless calligraphic background tile
+├── manifest.webmanifest     # PWA manifest
+├── sw.js                    # Offline service worker
+├── vercel.json              # Vercel static caching & content-type headers
+└── scripts/
+    ├── build-data.js        # Generates data/*.js from scripts/raw/
+    └── test-selection.js    # Unit & statistical verification suite
+```
+
+---
+
+## Sources & Credits
+
+- Quran text, 604-page Madinah Mushaf layouts, and Uthmanic fonts: **King Fahd Glorious Quran Printing Complex (KFGQPC)** ([qurancomplex.gov.sa](https://qurancomplex.gov.sa/en/techquran/dev/)), Hafs v18 and Warsh v10, packaged via [thetruetruth/quran-data-kfgqpc](https://github.com/thetruetruth/quran-data-kfgqpc).
